@@ -848,7 +848,7 @@
       if (error) throw error;
       currentClient = data[0];
       document.getElementById('input-register-password').value = '';
-      startAddCardFor('client', { mandatory: true });
+      startAddCardFor('client', { mandatory: false, skipLabel: 'Agregar tarjeta después' });
     } catch (err) {
       errorEl.textContent = err.message || 'No se pudo crear la cuenta. Intenta de nuevo.';
       errorEl.hidden = false;
@@ -902,7 +902,9 @@
       admin: 'Esta tarjeta queda asociada a tu cuenta de administrador. Nunca vemos el número completo.',
     };
     document.getElementById('card-add-description').textContent = descriptions[ownerType];
-    document.getElementById('card-add-back-btn').hidden = !!cardTarget.mandatory;
+    const backBtn = document.getElementById('card-add-back-btn');
+    backBtn.hidden = !!cardTarget.mandatory;
+    backBtn.textContent = opts.skipLabel || '← Volver sin guardar';
 
     resetCardFields();
     switchView('add-card');
@@ -914,7 +916,7 @@
     cardTarget = null;
     resetCardFields();
     if (!target) { switchView('auth'); return; }
-    if (target.ownerType === 'client') { switchView('client'); switchClientTab('resumen'); }
+    if (target.ownerType === 'client') { switchView('client'); switchClientTab('resumen'); loadClientDashboard(); }
     else if (target.ownerType === 'restaurant') { switchView('pos'); }
     else if (target.ownerType === 'admin') { switchView('owner-dashboard'); }
   }
