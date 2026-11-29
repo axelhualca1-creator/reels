@@ -621,9 +621,17 @@
         detailEl.textContent = result.message || result.transactionStatus || 'La transacción fue cancelada.';
       }
     } catch (err) {
-      statusEl.textContent = '⚠️ No se pudo confirmar';
-      statusEl.className = 'text-lg font-bold font-display text-danger';
-      detailEl.textContent = err.message || 'Error al confirmar con PayPhone.';
+      if (err.errorKind === 'payphone') {
+        // PayPhone sí respondió y dice que hay un problema real con esta transacción.
+        statusEl.textContent = '❌ Pago no confirmado';
+        statusEl.className = 'text-lg font-bold font-display text-danger';
+        detailEl.textContent = err.message || 'PayPhone no pudo confirmar esta transacción.';
+      } else {
+        // Nunca llegamos a preguntarle a PayPhone (error nuestro) — de verdad no sabemos el resultado.
+        statusEl.textContent = '⚠️ No pudimos confirmar en nuestro sistema';
+        statusEl.className = 'text-lg font-bold font-display text-warn';
+        detailEl.textContent = 'No sabemos si tu pago pasó o no. Revisa en Payphone Business → Ventas para confirmarlo. Error técnico: ' + (err.message || 'desconocido');
+      }
     }
 
     const cleanUrl = window.location.origin + window.location.pathname;
@@ -667,7 +675,12 @@
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Error de red');
+    if (!res.ok) {
+      const err = new Error(data.error || 'Error de red');
+      err.errorKind = data.errorKind;
+      err.errorCode = data.errorCode;
+      throw err;
+    }
     return data;
   }
 
