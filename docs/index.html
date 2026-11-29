@@ -152,7 +152,7 @@
       </div>
     </div>
 
-    <!-- PANTALLA: AGREGAR MÉTODO DE PAGO (obligatorio antes del dashboard) -->
+    <!-- PANTALLA: AGREGAR MÉTODO DE PAGO (obligatorio antes del dashboard de cliente; opcional para restaurante/admin) -->
     <div id="view-add-card" hidden class="space-y-5">
       <div class="text-center space-y-1">
         <h1 class="text-xl font-extrabold font-display">Agrega tu tarjeta</h1>
@@ -161,25 +161,27 @@
 
       <div class="space-y-3">
         <div>
-          <label class="field-label">Nombre en la tarjeta</label>
-          <input type="text" id="card-holder-name" class="field mt-1" placeholder="Como aparece en la tarjeta">
-        </div>
-        <div>
           <label class="field-label">Número de tarjeta</label>
-          <div id="card-number-field" class="field mt-1"></div>
+          <div id="card-number-field" class="card-field mt-1"></div>
         </div>
         <div class="flex gap-3">
           <div class="flex-1">
             <label class="field-label">Vencimiento</label>
-            <div id="card-expiry-field" class="field mt-1"></div>
+            <div id="card-expiry-field" class="card-field mt-1"></div>
           </div>
           <div class="w-24">
             <label class="field-label">CVV</label>
-            <div id="card-cvv-field" class="field mt-1"></div>
+            <div id="card-cvv-field" class="card-field mt-1"></div>
           </div>
         </div>
-        <button onclick="submitCard()" id="btn-save-card" class="btn btn-primary w-full">Guardar tarjeta y continuar</button>
-        <button onclick="cancelAddCard()" id="card-add-back-btn" hidden class="btn-ghost text-xs w-full text-center">← Volver</button>
+
+        <label class="flex items-start gap-2 text-xs text-muted pt-1">
+          <input type="checkbox" id="card-consent-checkbox" onchange="document.getElementById('btn-save-card').disabled = !this.checked" class="mt-0.5">
+          <span>Acepto que esta tarjeta quede guardada para que se me cobre automáticamente cada vez que pague en un restaurante afiliado escaneando mi código.</span>
+        </label>
+
+        <button onclick="submitCard()" id="btn-save-card" class="btn btn-primary w-full" disabled>Guardar tarjeta y continuar</button>
+        <button onclick="cancelAddCard()" id="card-add-back-btn" hidden class="btn-ghost text-xs w-full text-center">← Volver sin guardar</button>
       </div>
 
       <p id="card-error" hidden class="text-xs font-semibold text-center text-danger"></p>
@@ -208,7 +210,11 @@
           <h2 id="client-balance" class="text-4xl font-extrabold font-display tabular mt-2" style="color: var(--color-accent-strong);">$0.00</h2>
           <p class="text-[11px] mt-1 text-accent" style="opacity:.85;">Mínimo $3.00 para usar en la red</p>
         </div>
-        <p class="text-xs text-muted">Método de pago: <span id="card-status-display" class="font-bold"></span></p>
+        <div class="text-left space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-muted">Mis tarjetas</p>
+          <div id="client-card-list" class="space-y-1.5"></div>
+          <button onclick="startAddCardFor('client')" class="btn-ghost text-xs">+ Agregar otra tarjeta</button>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="stat-tile"><p class="text-[10px] font-bold uppercase text-muted">Cashback ganado</p><p id="stat-total-earned" class="text-lg font-bold font-display tabular mt-1">$0.00</p></div>
           <div class="stat-tile"><p class="text-[10px] font-bold uppercase text-muted">Total gastado</p><p id="stat-total-spent" class="text-lg font-bold font-display tabular mt-1">$0.00</p></div>
@@ -251,10 +257,10 @@
       </div>
 
       <div id="access-tab-login" class="space-y-4">
-        <div id="saved-code-display" hidden class="row-item flex justify-between items-center">
+        <div id="saved-code-display" hidden class="flex justify-between items-center row-item">
           <div>
-            <p class="text-[10px] font-bold uppercase text-muted">Restaurante</p>
-            <p id="saved-code-text" class="text-sm font-bold font-mono"></p>
+            <p class="text-[10px] font-bold uppercase text-muted">Código de restaurante</p>
+            <p id="saved-code-value" class="text-sm font-bold font-mono"></p>
           </div>
           <button onclick="forgetSavedRestaurantCode()" class="btn-ghost text-xs">Cambiar</button>
         </div>
@@ -322,25 +328,17 @@
         <button onclick="logoutCashier()" class="btn-link-danger text-xs">Salir</button>
       </div>
 
-      <div id="cashier-connect-banner" hidden class="rounded-2xl p-3 text-center" style="background: color-mix(in srgb, var(--color-warn) 16%, var(--color-surface));">
-        <p class="text-xs font-bold text-warn">Falta conectar tu cuenta bancaria</p>
-        <p class="text-[11px] text-muted mt-1">Para recibir tus pagos automáticamente en cada cobro, completa tu configuración con Stripe.</p>
-        <button onclick="connectStripeAccount()" class="btn btn-warn w-full mt-2">Conectar mi cuenta bancaria</button>
-      </div>
-
       <div class="rounded-2xl p-3 text-center surface-muted">
         <p id="cashier-commission-label" class="text-[10px] font-bold uppercase text-muted">Deuda con la red (10% semanal)</p>
         <p id="cashier-commission-owed" class="text-lg font-bold font-display tabular mt-0.5">$0.00</p>
-        <button onclick="claimCommissionPayment()" id="btn-claim-payment" hidden class="btn-ghost text-[11px] mt-1.5">Ya se saldó esta cuenta — avisar</button>
-        <p id="claim-payment-message" hidden class="text-[11px] font-semibold mt-1.5"></p>
+        <button onclick="claimCommissionPayment()" id="btn-claim-commission" hidden class="btn-ghost text-[11px] mt-1">Ya se saldó esta cuenta — avisar</button>
+        <p id="claim-commission-message" hidden class="text-[11px] font-semibold mt-1"></p>
       </div>
 
-      <div class="flex items-center justify-between rounded-2xl p-3 surface-muted">
-        <div class="text-left">
-          <p class="text-[10px] font-bold uppercase text-muted">Tarjeta del restaurante</p>
-          <p id="cashier-card-status" class="text-xs font-bold">No agregada</p>
-        </div>
-        <button onclick="startAddCardFor('restaurant')" class="btn-ghost text-xs">Agregar/cambiar</button>
+      <div class="text-left space-y-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-muted">Tarjeta del restaurante</p>
+        <div id="cashier-card-list" class="space-y-1.5"></div>
+        <button onclick="startAddCardFor('restaurant')" class="btn-ghost text-xs">+ Agregar/cambiar tarjeta</button>
       </div>
 
       <div id="cashier-step-scan" class="space-y-3">
@@ -417,14 +415,6 @@
         <button onclick="logoutOwner()" class="btn-link-danger text-xs">Salir</button>
       </div>
 
-      <div class="flex items-center justify-between rounded-2xl p-3 surface-muted">
-        <div class="text-left">
-          <p class="text-[10px] font-bold uppercase text-muted">Tu tarjeta</p>
-          <p id="owner-card-status" class="text-xs font-bold">No agregada</p>
-        </div>
-        <button onclick="startAddCardFor('admin')" class="btn-ghost text-xs">Agregar/cambiar</button>
-      </div>
-
       <div class="grid grid-cols-2 gap-3">
         <div class="stat-tile"><p class="text-[10px] font-bold uppercase text-muted">Clientes registrados</p><p id="owner-stat-clients" class="text-lg font-bold font-display tabular mt-1">0</p></div>
         <div class="stat-tile"><p class="text-[10px] font-bold uppercase text-muted">Restaurantes activos</p><p id="owner-stat-restaurants" class="text-lg font-bold font-display tabular mt-1">0</p></div>
@@ -436,9 +426,15 @@
         <p>Canjeado: <span id="owner-stat-redeemed" class="font-bold tabular">$0.00</span></p>
       </div>
 
+      <div class="text-left space-y-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-muted">Tu tarjeta</p>
+        <div id="owner-card-list" class="space-y-1.5"></div>
+        <button onclick="startAddCardFor('admin')" class="btn-ghost text-xs">+ Agregar/cambiar tarjeta</button>
+      </div>
+
       <div class="tab-row flex text-xs">
         <button onclick="switchOwnerTab('restaurantes')" id="owner-tab-btn-restaurantes" class="tab-btn">Restaurantes</button>
-        <button onclick="switchOwnerTab('avisos')" id="owner-tab-btn-avisos" class="tab-btn">Avisos<span id="owner-avisos-badge" hidden class="pill" style="background: var(--color-danger); color:#fff; margin-left:0.25rem;">0</span></button>
+        <button onclick="switchOwnerTab('avisos')" id="owner-tab-btn-avisos" class="tab-btn">Avisos</button>
         <button onclick="switchOwnerTab('actividad')" id="owner-tab-btn-actividad" class="tab-btn">Actividad</button>
         <button onclick="switchOwnerTab('clientes')" id="owner-tab-btn-clientes" class="tab-btn">Clientes</button>
       </div>
@@ -449,8 +445,8 @@
       </div>
 
       <div id="owner-tab-avisos" hidden class="space-y-2" style="max-height:18rem; overflow-y:auto;">
-        <div id="owner-avisos-list" class="space-y-2"></div>
-        <p id="owner-avisos-empty" hidden class="text-xs text-muted text-center py-6">No hay avisos de pago pendientes.</p>
+        <div id="owner-claims-list" class="space-y-2"></div>
+        <p id="owner-claims-empty" hidden class="text-xs text-muted text-center py-6">No hay avisos de pago pendientes.</p>
       </div>
 
       <div id="owner-tab-actividad" hidden class="space-y-2" style="max-height:18rem; overflow-y:auto;">
@@ -474,7 +470,7 @@
         </div>
       </div>
 
-      <div id="restaurant-detail-commission-box" class="rounded-2xl p-4 text-center" style="background: color-mix(in srgb, var(--color-warn) 16%, var(--color-surface));">
+      <div id="restaurant-detail-commission-box" class="rounded-2xl p-4 text-center" style="background: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 16%, var(--color-surface));">
         <p id="restaurant-detail-commission-label" class="text-[10px] font-bold uppercase text-warn">Deuda con la red (10% semanal)</p>
         <p id="restaurant-detail-commission" class="text-3xl font-extrabold font-display tabular mt-1 text-warn">$0.00</p>
         <button onclick="confirmSettleCommission()" id="btn-settle-commission" class="btn btn-warn w-full mt-3">Cobrar deuda</button>
@@ -494,9 +490,9 @@
       </label>
 
       <div>
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex justify-between items-center mb-2">
           <p class="text-xs font-bold text-muted">Actividad de este restaurante</p>
-          <button onclick="downloadRestaurantHistory()" class="btn-ghost text-xs">⬇ Descargar historial (CSV)</button>
+          <button onclick="downloadRestaurantHistory()" class="btn-ghost text-[11px]">⬇ Descargar historial (CSV)</button>
         </div>
         <div id="restaurant-detail-activity-list" class="space-y-2" style="max-height:18rem; overflow-y:auto;"></div>
         <p id="restaurant-detail-activity-empty" hidden class="text-xs text-muted text-center py-6">Todavía no hay movimientos de este restaurante.</p>
@@ -508,7 +504,6 @@
 <script>
   const SUPABASE_URL = 'https://eelbrcwsadibdudbutar.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbGJyY3dzYWRpYmR1ZGJ1dGFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0ODA4MDAsImV4cCI6MjEwNTA1NjgwMH0.Mb1eb4U-E-kNSZkxYvDESGDViT1PVHfIc2A9JRTslTE';
-  const STRIPE_PUBLISHABLE_KEY = 'pk_test_51UGWUqHhaSvrqB6VyRzSx0oAn9qJ0enxITjdRbqLXgYcA1exkVkoU1DQs2aRQGdjPLry3iV8mN1Wh0MF7MWwmnz300BiqxYmOO';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const FUNCTIONS_BASE = SUPABASE_URL + '/functions/v1';
 
@@ -519,18 +514,19 @@
   let currentAdmin = null;
   let foundClient = null;
   let html5QrCode = null;
-  let stripe = null;
-  let stripeElements = null;
-  let cardNumberElement = null;
-  let cardExpiryElement = null;
-  let cardCvcElement = null;
-  let stripeClientSecret = null;
-  let cardTarget = null;
   let ownerClients = [];
   let ownerRestaurants = [];
   let ownerTransactions = [];
   let currentDetailRestaurantId = null;
   let pendingLogin = null;
+
+  const stripe = Stripe('pk_test_51UGWUqHhaSvrqB6VyRzSx0oAn9qJ0enxITjdRbqLXgYcA1exkVkoU1DQs2aRQGdjPLry3iV8mN1Wh0MF7MWwmnz300BiqxYmOO');
+  let stripeElements = null;
+  let cardNumberElement = null;
+  let cardExpiryElement = null;
+  let cardCvcElement = null;
+  let stripeClientSecret = null;
+  let cardTarget = null; // { ownerType, ownerId, returnView, onDone }
 
   function switchView(name) {
     document.querySelectorAll('#app > div[id^="view-"]').forEach(el => el.hidden = true);
@@ -633,10 +629,7 @@
       if (error) throw error;
       currentClient = data[0];
       document.getElementById('input-register-password').value = '';
-      cardTarget = null;
-      resetCardFields();
-      switchView('add-card');
-      initCardFields();
+      startAddCardFor('client', { mandatory: true });
     } catch (err) {
       errorEl.textContent = err.message || 'No se pudo crear la cuenta. Intenta de nuevo.';
       errorEl.hidden = false;
@@ -649,10 +642,7 @@
   function goToDashboardOrPaymentSetup() {
     supabaseClient.rpc('has_payment_method', { p_client_id: currentClient.id }).then(({ data: hasMethod }) => {
       if (!hasMethod) {
-        cardTarget = null;
-        resetCardFields();
-        switchView('add-card');
-        initCardFields();
+        startAddCardFor('client', { mandatory: true });
       } else {
         switchView('client');
         switchClientTab('resumen');
@@ -668,34 +658,33 @@
     document.getElementById('input-register-phone').value = '';
     document.getElementById('input-register-email').value = '';
     document.getElementById('input-register-password').value = '';
-    resetCardFields();
     switchView('auth');
   }
 
-  let cardFieldsInitialized = false;
+  const OWNER_LABELS = { client: 'cliente', restaurant: 'restaurante', admin: 'administrador' };
 
-  function resetCardFields() {
-    if (cardNumberElement) cardNumberElement.destroy();
-    if (cardExpiryElement) cardExpiryElement.destroy();
-    if (cardCvcElement) cardCvcElement.destroy();
-    cardFieldsInitialized = false;
-    stripe = null;
-    stripeElements = null;
-    cardNumberElement = null;
-    cardExpiryElement = null;
-    cardCvcElement = null;
-    stripeClientSecret = null;
+  function currentOwnerOf(ownerType) {
+    if (ownerType === 'client') return currentClient;
+    if (ownerType === 'restaurant') return currentCashier;
+    if (ownerType === 'admin') return currentAdmin;
+    return null;
   }
 
-  function startAddCardFor(ownerType) {
-    if (ownerType === 'restaurant') {
-      cardTarget = { ownerType: 'restaurant', ownerId: currentCashier.id, returnView: 'pos', onDone: loadCashierCardStatus };
-      document.getElementById('card-add-description').textContent = 'La usaremos para pagarte automáticamente en cuanto tengamos el reparto de pagos activado.';
-    } else if (ownerType === 'admin') {
-      cardTarget = { ownerType: 'admin', ownerId: currentAdmin.id, returnView: 'owner-dashboard', onDone: loadAdminCardStatus };
-      document.getElementById('card-add-description').textContent = 'La usaremos para pagarte o cobrarte automáticamente cuando el reparto de pagos esté activado.';
-    }
-    document.getElementById('card-add-back-btn').hidden = false;
+  function startAddCardFor(ownerType, opts) {
+    opts = opts || {};
+    const owner = currentOwnerOf(ownerType);
+    if (!owner) return;
+
+    cardTarget = { ownerType, ownerId: owner.id, mandatory: !!opts.mandatory };
+
+    const descriptions = {
+      client: 'La usaremos para cobrar tus compras cuando pagues con tu QR. Nunca vemos tu número de tarjeta: lo procesa Stripe de forma segura.',
+      restaurant: 'Esta tarjeta queda asociada al restaurante (por ejemplo, para pagar su deuda con la red). Nunca vemos el número completo.',
+      admin: 'Esta tarjeta queda asociada a tu cuenta de administrador. Nunca vemos el número completo.',
+    };
+    document.getElementById('card-add-description').textContent = descriptions[ownerType];
+    document.getElementById('card-add-back-btn').hidden = !!cardTarget.mandatory;
+
     resetCardFields();
     switchView('add-card');
     initCardFields();
@@ -703,72 +692,41 @@
 
   function cancelAddCard() {
     const target = cardTarget;
-    resetCardFields();
     cardTarget = null;
-    document.getElementById('card-add-back-btn').hidden = true;
-    document.getElementById('card-add-description').textContent = 'La usaremos para cobrar tus compras cuando pagues con tu QR. Nunca vemos tu número de tarjeta: lo procesa Stripe de forma segura.';
-    if (target?.returnView) switchView(target.returnView);
-    else switchView('auth');
+    resetCardFields();
+    if (!target) { switchView('auth'); return; }
+    if (target.ownerType === 'client') { switchView('client'); switchClientTab('resumen'); }
+    else if (target.ownerType === 'restaurant') { switchView('pos'); }
+    else if (target.ownerType === 'admin') { switchView('owner-dashboard'); }
   }
 
-  async function completePaymentSetup(paymentMethodId) {
-    const target = cardTarget || { ownerType: 'client', ownerId: currentClient.id };
-    await callFunction('stripe-save-payment-method', {
-      ownerType: target.ownerType,
-      ownerId: target.ownerId,
-      paymentMethodId,
-    });
-
-    if (target.ownerType === 'client') {
-      switchView('client');
-      switchClientTab('resumen');
-      loadClientDashboard();
-    } else {
-      switchView(target.returnView);
-      if (target.onDone) target.onDone();
-    }
-    cardTarget = null;
-    document.getElementById('card-add-back-btn').hidden = true;
-    document.getElementById('card-add-description').textContent = 'La usaremos para cobrar tus compras cuando pagues con tu QR. Nunca vemos tu número de tarjeta: lo procesa Stripe de forma segura.';
+  function resetCardFields() {
+    if (cardNumberElement) { cardNumberElement.unmount(); cardNumberElement = null; }
+    if (cardExpiryElement) { cardExpiryElement.unmount(); cardExpiryElement = null; }
+    if (cardCvcElement) { cardCvcElement.unmount(); cardCvcElement = null; }
+    stripeElements = null;
+    stripeClientSecret = null;
+    document.getElementById('card-consent-checkbox').checked = false;
+    document.getElementById('btn-save-card').disabled = true;
+    document.getElementById('card-error').hidden = true;
   }
 
   async function initCardFields() {
-    if (cardFieldsInitialized) return;
-    cardFieldsInitialized = true;
-
     const errorEl = document.getElementById('card-error');
     errorEl.hidden = true;
+    const target = cardTarget || { ownerType: 'client', ownerId: currentClient.id };
 
     try {
-      const target = cardTarget || { ownerType: 'client', ownerId: currentClient.id };
       const { clientSecret } = await callFunction('stripe-create-setup-intent', { ownerType: target.ownerType, ownerId: target.ownerId });
       stripeClientSecret = clientSecret;
 
-      stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
       stripeElements = stripe.elements();
-
-      const elementStyle = {
-        style: {
-          base: { fontSize: '16px', color: '#eef3f0', '::placeholder': { color: '#93a49b' } },
-          invalid: { color: '#ef6b81' },
-        },
-      };
-
-      cardNumberElement = stripeElements.create('cardNumber', elementStyle);
-      cardExpiryElement = stripeElements.create('cardExpiry', elementStyle);
-      cardCvcElement = stripeElements.create('cardCvc', elementStyle);
-
+      cardNumberElement = stripeElements.create('cardNumber');
+      cardExpiryElement = stripeElements.create('cardExpiry');
+      cardCvcElement = stripeElements.create('cardCvc');
       cardNumberElement.mount('#card-number-field');
       cardExpiryElement.mount('#card-expiry-field');
       cardCvcElement.mount('#card-cvv-field');
-
-      const onElementError = (event) => {
-        errorEl.textContent = event.error ? event.error.message : '';
-        errorEl.hidden = !event.error;
-      };
-      cardNumberElement.on('change', onElementError);
-      cardExpiryElement.on('change', onElementError);
-      cardCvcElement.on('change', onElementError);
     } catch (err) {
       console.error(err);
       errorEl.textContent = 'No se pudo iniciar el formulario de tarjeta.';
@@ -777,39 +735,111 @@
   }
 
   async function submitCard() {
-    if (!stripe || !cardNumberElement || !stripeClientSecret) return;
+    if (!stripeElements || !stripeClientSecret) return;
+    if (!document.getElementById('card-consent-checkbox').checked) return;
+
     const errorEl = document.getElementById('card-error');
     errorEl.hidden = true;
-
     const btn = document.getElementById('btn-save-card');
     btn.disabled = true;
     btn.textContent = 'Guardando…';
 
-    const cardHolderName = document.getElementById('card-holder-name').value.trim();
-
     try {
-      const { error, setupIntent } = await stripe.confirmCardSetup(stripeClientSecret, {
-        payment_method: {
-          card: cardNumberElement,
-          billing_details: cardHolderName ? { name: cardHolderName } : undefined,
-        },
+      const { setupIntent, error } = await stripe.confirmCardSetup(stripeClientSecret, {
+        payment_method: { card: cardNumberElement },
       });
-
-      if (error) {
-        errorEl.textContent = error.message || 'No se pudo guardar la tarjeta. Revisa los datos e intenta de nuevo.';
-        errorEl.hidden = false;
-        return;
-      }
-
+      if (error) throw error;
       await completePaymentSetup(setupIntent.payment_method);
     } catch (err) {
       console.error(err);
-      errorEl.textContent = 'No se pudo guardar la tarjeta. Intenta de nuevo.';
+      errorEl.textContent = err.message || 'La tarjeta fue rechazada o los datos son incorrectos.';
       errorEl.hidden = false;
-    } finally {
       btn.disabled = false;
       btn.textContent = 'Guardar tarjeta y continuar';
     }
+  }
+
+  async function completePaymentSetup(paymentMethodId) {
+    const target = cardTarget || { ownerType: 'client', ownerId: currentClient.id };
+    await callFunction('stripe-save-payment-method', {
+      ownerType: target.ownerType,
+      ownerId: target.ownerId,
+      paymentMethodId,
+      consentAccepted: true,
+    });
+    cardTarget = null;
+    resetCardFields();
+
+    if (target.ownerType === 'client') {
+      switchView('client');
+      switchClientTab('resumen');
+      loadClientDashboard();
+    } else if (target.ownerType === 'restaurant') {
+      switchView('pos');
+      loadCashierCardList();
+    } else if (target.ownerType === 'admin') {
+      switchView('owner-dashboard');
+      loadAdminCardList();
+    }
+  }
+
+  function renderPaymentMethodsList(containerId, methods, ownerType, ownerId) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    if (!methods || methods.length === 0) {
+      el.innerHTML = '<p class="text-xs text-muted">Sin tarjeta guardada.</p>';
+      return;
+    }
+    methods.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'row-item flex justify-between items-center text-left';
+      row.innerHTML = `
+        <div>
+          <p class="text-xs font-bold">${escapeHtml(m.card_brand || 'Tarjeta')} •••• ${escapeHtml(m.card_last4 || '----')}</p>
+          ${m.is_default ? '<p class="text-[10px] font-bold text-accent">Principal</p>' : ''}
+        </div>
+        <div class="flex gap-2 items-center">
+          ${!m.is_default ? `<button class="btn-ghost text-[11px]">Usar esta</button>` : ''}
+          <button class="btn-link-danger text-[11px]">Eliminar</button>
+        </div>`;
+      const btns = row.querySelectorAll('button');
+      let idx = 0;
+      if (!m.is_default) btns[idx++].onclick = () => setDefaultCard(ownerType, ownerId, m.id, containerId);
+      btns[idx].onclick = () => deleteCard(ownerType, ownerId, m.id, containerId);
+      el.appendChild(row);
+    });
+  }
+
+  async function setDefaultCard(ownerType, ownerId, paymentMethodId, containerId) {
+    await supabaseClient.rpc('set_default_payment_method', { p_owner_type: ownerType, p_owner_id: ownerId, p_payment_method_id: paymentMethodId });
+    reloadCardList(ownerType, ownerId, containerId);
+  }
+
+  async function deleteCard(ownerType, ownerId, paymentMethodRowId, containerId) {
+    if (!confirm('¿Eliminar esta tarjeta guardada?')) return;
+    try {
+      await callFunction('stripe-delete-payment-method', { ownerType, ownerId, paymentMethodRowId });
+    } catch (err) {
+      alert(err.message || 'No se pudo eliminar la tarjeta.');
+    }
+    reloadCardList(ownerType, ownerId, containerId);
+  }
+
+  async function reloadCardList(ownerType, ownerId, containerId) {
+    const { data } = await supabaseClient.rpc('list_payment_methods', { p_owner_type: ownerType, p_owner_id: ownerId });
+    renderPaymentMethodsList(containerId, data, ownerType, ownerId);
+  }
+
+  async function loadClientCardList() {
+    await reloadCardList('client', currentClient.id, 'client-card-list');
+  }
+
+  async function loadCashierCardList() {
+    await reloadCardList('restaurant', currentCashier.id, 'cashier-card-list');
+  }
+
+  async function loadAdminCardList() {
+    await reloadCardList('admin', currentAdmin.id, 'owner-card-list');
   }
 
   function switchClientTab(tab) {
@@ -870,13 +900,7 @@
     document.getElementById('qrcode').innerHTML = '';
     new QRCode(document.getElementById('qrcode'), { text: currentClient.id, width: 180, height: 180 });
 
-    const { data: methodRows } = await supabaseClient.rpc('get_payment_method_summary', { p_client_id: currentClient.id });
-    const method = methodRows && methodRows[0];
-    document.getElementById('card-status-display').textContent = method
-      ? (method.method_type === 'paypal'
-          ? 'PayPal · ' + (method.paypal_email || 'vinculado')
-          : 'Tarjeta · •••• ' + (method.card_last4 || '----'))
-      : 'No agregado';
+    loadClientCardList();
 
     const { data: transactions, error } = await supabaseClient
       .from('transactions').select('*').eq('client_id', currentClient.id).order('created_at', { ascending: false });
@@ -928,38 +952,6 @@
     });
     if (tab === 'login') applySavedRestaurantCode();
   }
-
-  function getSavedRestaurantCode() {
-    try { return localStorage.getItem('savedRestaurantCode') || null; } catch (e) { return null; }
-  }
-
-  function saveRestaurantCode(code) {
-    try { localStorage.setItem('savedRestaurantCode', code); } catch (e) {}
-  }
-
-  function forgetSavedRestaurantCode() {
-    try { localStorage.removeItem('savedRestaurantCode'); } catch (e) {}
-    applySavedRestaurantCode();
-  }
-
-  function applySavedRestaurantCode() {
-    const saved = getSavedRestaurantCode();
-    const displayEl = document.getElementById('saved-code-display');
-    const inputWrapEl = document.getElementById('code-input-wrap');
-    const pinEl = document.getElementById('input-cashier-pin');
-    if (saved) {
-      document.getElementById('saved-code-text').textContent = saved;
-      displayEl.hidden = false;
-      inputWrapEl.hidden = true;
-      document.getElementById('input-restaurant-code').value = saved;
-      pinEl.value = '';
-      pinEl.focus();
-    } else {
-      displayEl.hidden = true;
-      inputWrapEl.hidden = false;
-      document.getElementById('input-restaurant-code').value = '';
-    }
-  }
   switchAccessTab('login');
 
   async function handleRegisterRestaurant() {
@@ -1001,86 +993,84 @@
     updateCommissionDisplay(0);
     switchView('pos');
     resetCashierScan();
-    checkStripeConnectStatus();
-    loadCashierCardStatus();
+    loadCashierCardList();
   }
 
-  async function loadCashierCardStatus() {
-    if (!currentCashier) return;
-    const { data } = await supabaseClient.rpc('get_restaurant_card_summary', { p_restaurant_id: currentCashier.id });
-    const card = data && data[0];
-    document.getElementById('cashier-card-status').textContent = (card && card.card_last4)
-      ? 'Tarjeta · •••• ' + card.card_last4
-      : 'No agregada';
+  function getSavedRestaurantCode() {
+    try { return localStorage.getItem('savedRestaurantCode'); } catch (e) { return null; }
+  }
+
+  function saveRestaurantCode(code) {
+    try { localStorage.setItem('savedRestaurantCode', code); } catch (e) {}
+  }
+
+  function forgetSavedRestaurantCode() {
+    try { localStorage.removeItem('savedRestaurantCode'); } catch (e) {}
+    document.getElementById('input-cashier-pin').value = '';
+    applySavedRestaurantCode();
+  }
+
+  function applySavedRestaurantCode() {
+    const code = getSavedRestaurantCode();
+    const hasCode = !!code;
+    document.getElementById('saved-code-display').hidden = !hasCode;
+    document.getElementById('code-input-wrap').hidden = hasCode;
+    if (hasCode) document.getElementById('saved-code-value').textContent = code;
   }
 
   function updateCommissionDisplay(value) {
     const v = Number(value);
-    document.getElementById('cashier-commission-label').textContent = v < 0 ? 'Saldo a favor del restaurante' : 'Deuda con la red (10% semanal)';
-    document.getElementById('cashier-commission-owed').textContent = '$' + Math.abs(v).toFixed(2);
-    document.getElementById('btn-claim-payment').hidden = v === 0;
-    document.getElementById('claim-payment-message').hidden = true;
+    if (currentCashier) currentCashier.commission_owed = v;
+    const labelEl = document.getElementById('cashier-commission-label');
+    const valueEl = document.getElementById('cashier-commission-owed');
+    const claimBtn = document.getElementById('btn-claim-commission');
+    document.getElementById('claim-commission-message').hidden = true;
+
+    if (v < 0) {
+      labelEl.textContent = 'Saldo a favor del restaurante';
+      valueEl.textContent = '$' + Math.abs(v).toFixed(2);
+      valueEl.classList.add('text-accent');
+      claimBtn.textContent = 'Ya le pagué — avisar';
+      claimBtn.hidden = false;
+    } else if (v > 0) {
+      labelEl.textContent = 'Deuda con la red (10% semanal)';
+      valueEl.textContent = '$' + v.toFixed(2);
+      valueEl.classList.remove('text-accent');
+      claimBtn.textContent = 'Ya se saldó esta cuenta — avisar';
+      claimBtn.hidden = false;
+    } else {
+      labelEl.textContent = 'Deuda con la red (10% semanal)';
+      valueEl.textContent = '$0.00';
+      valueEl.classList.remove('text-accent');
+      claimBtn.hidden = true;
+    }
   }
 
   async function claimCommissionPayment() {
-    if (!currentCashier) return;
-    const btn = document.getElementById('btn-claim-payment');
-    const msg = document.getElementById('claim-payment-message');
+    const btn = document.getElementById('btn-claim-commission');
+    const msgEl = document.getElementById('claim-commission-message');
     btn.disabled = true;
-    btn.textContent = 'Enviando aviso…';
-    msg.hidden = true;
 
-    const { data, error } = await supabaseClient.rpc('restaurant_claim_payment', {
+    const { error } = await supabaseClient.rpc('restaurant_claim_payment', {
       p_code: currentCashier.code,
       p_pin: currentCashier.pin,
     });
 
     btn.disabled = false;
-    btn.textContent = 'Ya se saldó esta cuenta — avisar';
-
+    msgEl.hidden = false;
     if (error) {
-      msg.textContent = error.message || 'No se pudo enviar el aviso.';
-      msg.className = 'text-[11px] font-semibold mt-1.5 text-danger';
-      msg.hidden = false;
-      return;
-    }
-
-    btn.hidden = true;
-    msg.textContent = 'Aviso enviado. El dueño de la red lo va a confirmar pronto.';
-    msg.className = 'text-[11px] font-semibold mt-1.5 text-accent';
-    msg.hidden = false;
-  }
-
-  async function checkStripeConnectStatus() {
-    if (!currentCashier) return;
-    try {
-      const { chargesEnabled } = await callFunction('stripe-connect-status', {
-        restaurantCode: currentCashier.code,
-        restaurantPin: currentCashier.pin,
-      });
-      document.getElementById('cashier-connect-banner').hidden = !!chargesEnabled;
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  async function connectStripeAccount() {
-    if (!currentCashier) return;
-    try {
-      const { url } = await callFunction('stripe-connect-onboarding', {
-        restaurantCode: currentCashier.code,
-        restaurantPin: currentCashier.pin,
-        returnUrl: window.location.href.split('#')[0],
-      });
-      window.location.href = url;
-    } catch (err) {
-      console.error(err);
-      alert('No se pudo iniciar la conexión con Stripe. Intenta de nuevo.');
+      msgEl.className = 'text-[11px] font-semibold mt-1 text-danger';
+      msgEl.textContent = error.message || 'No se pudo enviar el aviso.';
+    } else {
+      msgEl.className = 'text-[11px] font-semibold mt-1 text-accent';
+      msgEl.textContent = 'Aviso enviado. El administrador lo confirmará pronto.';
+      btn.hidden = true;
     }
   }
 
   async function handleCashierLogin() {
-    const code = document.getElementById('input-restaurant-code').value.trim().toUpperCase();
+    const savedCode = getSavedRestaurantCode();
+    const code = (savedCode || document.getElementById('input-restaurant-code').value.trim()).toUpperCase();
     const pin = document.getElementById('input-cashier-pin').value.trim();
     const errorEl = document.getElementById('restaurant-login-error');
     errorEl.hidden = true;
@@ -1100,20 +1090,20 @@
       return;
     }
 
-    currentCashier = { id: restaurant.id, code: restaurant.code, pin, name: restaurant.name };
     saveRestaurantCode(restaurant.code);
     document.getElementById('input-cashier-pin').value = '';
+    currentCashier = { id: restaurant.id, code: restaurant.code, pin, name: restaurant.name };
     document.getElementById('cashier-restaurant-name').textContent = restaurant.name;
     updateCommissionDisplay(restaurant.commission_owed);
     switchView('pos');
     resetCashierScan();
-    checkStripeConnectStatus();
-    loadCashierCardStatus();
+    loadCashierCardList();
   }
 
   function logoutCashier() {
     stopScanner();
     currentCashier = null;
+    document.getElementById('input-restaurant-code').value = '';
     document.getElementById('input-cashier-pin').value = '';
     switchView('restaurant-access');
     switchAccessTab('login');
@@ -1186,7 +1176,6 @@
     document.getElementById('btn-charge').style.opacity = hasCard ? '1' : '.5';
     document.getElementById('cashier-step-scan').hidden = true;
     document.getElementById('cashier-step-client').hidden = false;
-    if (hasCard) document.getElementById('input-purchase-amount').focus();
   }
 
   function showCashierMessage(text, isError) {
@@ -1203,7 +1192,7 @@
       return;
     }
 
-    showCashierMessage('Cobrando con la tarjeta guardada…', false);
+    showCashierMessage('Cobrando…', false);
 
     try {
       const result = await callFunction('stripe-charge', {
@@ -1218,7 +1207,6 @@
       document.getElementById('input-purchase-amount').value = '';
       updateCommissionDisplay(result.newCommissionOwed);
       showCashierMessage('Cobro exitoso. Cashback generado: $' + Number(result.cashback).toFixed(2), false);
-      setTimeout(() => { resetCashierScan(); startScanner(); }, 1800);
     } catch (err) {
       console.error(err);
       showCashierMessage(err.message || 'No se pudo cobrar la compra.', true);
@@ -1246,17 +1234,17 @@
       p_amount: amount,
     });
 
-    if (error || !data || data.length === 0) {
-      showCashierMessage(error?.message || 'Error al aplicar el canje.', true);
+    if (error) {
+      showCashierMessage(error.message || 'No se pudo aplicar el canje.', true);
       return;
     }
 
-    const { new_balance, new_commission_owed } = data[0];
-    foundClient.balance = new_balance;
-    document.getElementById('found-client-balance').textContent = '$' + Number(new_balance).toFixed(2);
+    const row = data && data[0];
+    foundClient.balance = row.new_balance;
+    document.getElementById('found-client-balance').textContent = '$' + Number(row.new_balance).toFixed(2);
     document.getElementById('input-redeem-amount').value = '';
-    updateCommissionDisplay(new_commission_owed);
-    showCashierMessage('Canje aplicado. Nuevo saldo: $' + Number(new_balance).toFixed(2), false);
+    updateCommissionDisplay(row.new_commission_owed);
+    showCashierMessage('Canje aplicado. Nuevo saldo: $' + Number(row.new_balance).toFixed(2), false);
   }
 
   // ========== DUEÑO ==========
@@ -1282,23 +1270,13 @@
       return;
     }
 
-    currentAdmin = admin;
     document.getElementById('input-owner-username').value = '';
     document.getElementById('input-owner-password').value = '';
+    currentAdmin = admin;
     switchView('owner-dashboard');
     switchOwnerTab('restaurantes');
     loadOwnerDashboard();
-    loadPaymentClaims();
-    loadAdminCardStatus();
-  }
-
-  async function loadAdminCardStatus() {
-    if (!currentAdmin) return;
-    const { data } = await supabaseClient.rpc('get_admin_card_summary', { p_admin_id: currentAdmin.id });
-    const card = data && data[0];
-    document.getElementById('owner-card-status').textContent = (card && card.card_last4)
-      ? 'Tarjeta · •••• ' + card.card_last4
-      : 'No agregada';
+    loadAdminCardList();
   }
 
   function logoutOwner() {
@@ -1312,48 +1290,48 @@
       document.getElementById('owner-tab-' + t).hidden = !isActive;
       document.getElementById('owner-tab-btn-' + t).classList.toggle('active', isActive);
     });
+    if (tab === 'avisos') loadPaymentClaims();
   }
 
   async function loadPaymentClaims() {
     const { data: claims, error } = await supabaseClient.rpc('admin_list_payment_claims');
-    if (error) return;
-
-    const badge = document.getElementById('owner-avisos-badge');
-    badge.textContent = claims.length;
-    badge.hidden = claims.length === 0;
-
-    const listEl = document.getElementById('owner-avisos-list');
+    const listEl = document.getElementById('owner-claims-list');
     listEl.innerHTML = '';
+
+    if (error || !claims) {
+      document.getElementById('owner-claims-empty').hidden = false;
+      return;
+    }
+
     claims.forEach(c => {
-      const isFavor = Number(c.commission_at_claim) < 0;
-      const date = new Date(c.created_at).toLocaleString('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const isCredit = Number(c.commission_at_claim) < 0;
       const row = document.createElement('div');
       row.className = 'row-item text-left';
       row.innerHTML = `
-        <p class="text-xs font-bold">${escapeHtml(c.restaurant_name)}</p>
-        <p class="text-[10px] font-mono text-muted">${escapeHtml(c.restaurant_code)} · ${date}</p>
-        <p class="text-xs font-bold mt-1 ${isFavor ? 'text-accent' : 'text-warn'}">${isFavor ? 'Dice que ya le pagaste: ' : 'Dice que ya te pagó: '}$${Math.abs(Number(c.commission_at_claim)).toFixed(2)}</p>
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-bold">${escapeHtml(c.restaurant_name)}</p>
+            <p class="text-[10px] font-mono text-muted">${escapeHtml(c.restaurant_code)}</p>
+          </div>
+          <p class="text-sm font-bold ${isCredit ? 'text-accent' : 'text-warn'}">$${Math.abs(Number(c.commission_at_claim)).toFixed(2)}</p>
+        </div>
+        <p class="text-[11px] text-muted mt-1">${isCredit ? 'Dice que ya le pagaron (saldo a favor)' : 'Dice que ya pagó su deuda'}</p>
         <div class="flex gap-2 mt-2">
-          <button data-claim-id="${c.id}" data-confirm="true" class="btn btn-primary w-full text-xs" style="padding:0.5rem;">Confirmar</button>
-          <button data-claim-id="${c.id}" data-confirm="false" class="btn surface-muted w-full text-xs" style="padding:0.5rem; color:var(--color-text);">Descartar</button>
+          <button class="btn surface-muted w-full text-xs" style="color: var(--color-text);">Descartar</button>
+          <button class="btn btn-primary w-full text-xs">${isCredit ? 'Sí, ya le pagué' : 'Sí, ya la cobré'}</button>
         </div>`;
-      row.querySelectorAll('button[data-claim-id]').forEach(btn => {
-        btn.addEventListener('click', () => resolvePaymentClaim(btn.dataset.claimId, btn.dataset.confirm === 'true'));
-      });
+      const btns = row.querySelectorAll('button');
+      btns[0].onclick = () => resolvePaymentClaim(c.id, false);
+      btns[1].onclick = () => resolvePaymentClaim(c.id, true);
       listEl.appendChild(row);
     });
-    document.getElementById('owner-avisos-empty').hidden = claims.length > 0;
+
+    document.getElementById('owner-claims-empty').hidden = claims.length > 0;
   }
 
   async function resolvePaymentClaim(claimId, confirm) {
-    const { error } = await supabaseClient.rpc('admin_resolve_payment_claim', {
-      p_claim_id: claimId,
-      p_confirm: confirm,
-    });
-    if (error) {
-      alert('No se pudo procesar el aviso. Intenta de nuevo.');
-      return;
-    }
+    const { error } = await supabaseClient.rpc('admin_resolve_payment_claim', { p_claim_id: claimId, p_confirm: confirm });
+    if (error) { alert('No se pudo procesar el aviso.'); return; }
     await loadPaymentClaims();
     await loadOwnerDashboard();
   }
@@ -1369,39 +1347,6 @@
     }
   }
 
-  function downloadRestaurantHistory() {
-    if (!currentDetailRestaurantId) return;
-    const restaurant = ownerRestaurants.find(r => r.id === currentDetailRestaurantId);
-    if (!restaurant) return;
-
-    const activity = ownerTransactions
-      .filter(tx => tx.restaurant_id === currentDetailRestaurantId)
-      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-    const rows = [['Fecha', 'Tipo', 'Cliente', 'Monto', 'Cashback generado']];
-    activity.forEach(tx => {
-      const client = ownerClients.find(c => c.id === tx.client_id);
-      rows.push([
-        new Date(tx.created_at).toISOString(),
-        tx.type === 'purchase' ? 'Compra' : 'Canje',
-        client?.phone || '',
-        Number(tx.amount).toFixed(2),
-        tx.type === 'purchase' ? Number(tx.cashback_generated).toFixed(2) : '',
-      ]);
-    });
-
-    const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `historial-${restaurant.code}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
   function openRestaurantDetail(restaurantId) {
     const restaurant = ownerRestaurants.find(r => r.id === restaurantId);
     if (!restaurant) return;
@@ -1410,30 +1355,27 @@
     document.getElementById('restaurant-detail-name').textContent = restaurant.name;
     document.getElementById('restaurant-detail-code').textContent = restaurant.code + (restaurant.category ? ' · ' + restaurant.category : '');
 
-    const commission = Number(restaurant.commission_owed || 0);
+    const owed = Number(restaurant.commission_owed || 0);
     const labelEl = document.getElementById('restaurant-detail-commission-label');
-    const boxEl = document.getElementById('restaurant-detail-commission-box');
+    const valueEl = document.getElementById('restaurant-detail-commission');
+    const confirmTextEl = document.getElementById('settle-commission-confirm-text');
     const settleBtn = document.getElementById('btn-settle-commission');
-    const confirmText = document.getElementById('settle-commission-confirm-text');
-    const confirmBtn = document.getElementById('btn-settle-commission-confirm');
+    const settleConfirmBtn = document.getElementById('btn-settle-commission-confirm');
 
-    document.getElementById('restaurant-detail-commission').textContent = '$' + Math.abs(commission).toFixed(2);
-    settleBtn.hidden = commission === 0;
-
-    if (commission < 0) {
+    if (owed < 0) {
       labelEl.textContent = 'Saldo a favor del restaurante';
-      boxEl.style.background = 'color-mix(in srgb, var(--color-accent) 16%, var(--color-surface))';
+      valueEl.textContent = '$' + Math.abs(owed).toFixed(2);
       settleBtn.textContent = 'Ya le pagué';
-      confirmText.textContent = '¿Confirmas que ya le pagaste este saldo a favor al restaurante? Esto lo reinicia a $0.';
-      confirmBtn.textContent = 'Sí, ya le pagué';
+      confirmTextEl.textContent = '¿Confirmas que ya le pagaste este saldo a favor al restaurante? Esto lo reinicia a $0.';
+      settleConfirmBtn.textContent = 'Sí, ya le pagué';
     } else {
       labelEl.textContent = 'Deuda con la red (10% semanal)';
-      boxEl.style.background = 'color-mix(in srgb, var(--color-warn) 16%, var(--color-surface))';
+      valueEl.textContent = '$' + owed.toFixed(2);
       settleBtn.textContent = 'Cobrar deuda';
-      confirmText.textContent = '¿Confirmas que ya recibiste el pago de esta deuda? Esto la reinicia a $0.';
-      confirmBtn.textContent = 'Sí, ya la cobré';
+      confirmTextEl.textContent = '¿Confirmas que ya recibiste el pago de esta deuda? Esto la reinicia a $0.';
+      settleConfirmBtn.textContent = 'Sí, ya la cobré';
     }
-
+    settleBtn.hidden = owed === 0;
     document.getElementById('settle-commission-confirm').hidden = true;
     document.getElementById('settle-commission-error').hidden = true;
     document.getElementById('restaurant-detail-featured').checked = !!restaurant.is_featured;
@@ -1459,6 +1401,37 @@
     document.getElementById('restaurant-detail-activity-empty').hidden = activity.length > 0;
 
     switchView('owner-restaurant-detail');
+  }
+
+  function downloadRestaurantHistory() {
+    if (!currentDetailRestaurantId) return;
+    const restaurant = ownerRestaurants.find(r => r.id === currentDetailRestaurantId);
+    const activity = ownerTransactions
+      .filter(tx => tx.restaurant_id === currentDetailRestaurantId)
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+    const rows = [['Fecha', 'Cliente', 'Tipo', 'Monto', 'Cashback generado']];
+    activity.forEach(tx => {
+      const client = ownerClients.find(c => c.id === tx.client_id);
+      rows.push([
+        new Date(tx.created_at).toLocaleString('es-EC'),
+        client?.phone || 'Cliente',
+        tx.type === 'purchase' ? 'Compra' : 'Canje',
+        Number(tx.amount).toFixed(2),
+        Number(tx.cashback_generated || 0).toFixed(2),
+      ]);
+    });
+
+    const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `historial-${(restaurant?.code || 'restaurante').toLowerCase()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   function confirmSettleCommission() {
@@ -1545,11 +1518,7 @@
       .slice()
       .sort((a, b) => (salesByRestaurant[b.id] || 0) - (salesByRestaurant[a.id] || 0))
       .forEach(r => {
-        const commissionVal = Number(r.commission_owed || 0);
-        const owes = commissionVal > 0;
-        const favor = commissionVal < 0;
-        const balanceLabel = favor ? 'A favor: $' + Math.abs(commissionVal).toFixed(2) : 'Deuda: $' + commissionVal.toFixed(2);
-        const balanceClass = owes ? 'font-bold text-warn' : (favor ? 'font-bold text-accent' : 'text-muted');
+        const owes = Number(r.commission_owed || 0) > 0;
         const row = document.createElement('button');
         row.type = 'button';
         row.onclick = () => openRestaurantDetail(r.id);
@@ -1563,7 +1532,7 @@
             <p class="text-xs font-bold text-accent">$${(salesByRestaurant[r.id] || 0).toFixed(2)}</p>
           </div>
           <div class="flex justify-between items-center mt-1.5">
-            <p class="text-[11px] ${balanceClass}">${balanceLabel}</p>
+            <p class="text-[11px] ${owes ? 'font-bold text-warn' : 'text-muted'}">Deuda: $${Number(r.commission_owed || 0).toFixed(2)}</p>
             <span class="text-[11px] font-semibold text-accent">Ver actividad →</span>
           </div>`;
         restaurantListEl.appendChild(row);
