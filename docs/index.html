@@ -17,6 +17,8 @@
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://js.stripe.com/v3/"></script>
+<link rel="stylesheet" href="https://cdn.payphonetodoesposible.com/box/v2.0/payphone-payment-box.css">
+<script type="module" src="https://cdn.payphonetodoesposible.com/box/v2.0/payphone-payment-box.js"></script>
 <style>
   :root {
     --color-bg: #eef3f1; --color-surface: #ffffff; --color-surface-muted: #eef1ef;
@@ -494,6 +496,26 @@
         <div id="owner-client-list" class="space-y-2"></div>
         <p id="owner-client-empty" hidden class="text-xs text-muted text-center py-6">Todavía no hay clientes registrados.</p>
       </div>
+
+      <div class="pt-3 border-t space-y-2" style="border-color: var(--color-border);">
+        <p class="text-xs font-bold text-muted">Prueba de PayPhone (Cajita de Pagos)</p>
+        <p class="text-[11px] text-muted">Esto cobra $1.00 real a la tarjeta que uses, para confirmar que la integración funciona en producción.</p>
+        <button onclick="startPayphoneTest()" id="btn-start-payphone-test" class="btn surface-muted w-full text-xs" style="color: var(--color-text);">Iniciar cobro de prueba de $1.00</button>
+        <div id="pp-button"></div>
+        <div id="owner-payphone-log" class="space-y-1.5"></div>
+      </div>
+    </div>
+
+    <!-- PANTALLA: RESULTADO DE PAGO PAYPHONE (redirección de vuelta) -->
+    <div id="view-payphone-result" hidden class="space-y-5 text-center">
+      <div class="space-y-1">
+        <h1 class="text-xl font-extrabold font-display">Resultado del pago</h1>
+      </div>
+      <div id="payphone-result-box" class="rounded-2xl p-5 surface-muted">
+        <p id="payphone-result-status" class="text-lg font-bold font-display">Confirmando…</p>
+        <p id="payphone-result-detail" class="text-xs text-muted mt-2"></p>
+      </div>
+      <button onclick="switchView('auth')" class="btn btn-dark w-full">Continuar</button>
     </div>
 
     <!-- PANTALLA: DETALLE DE RESTAURANTE (actividad + cobrar deuda) -->
@@ -564,6 +586,64 @@
   let cardCvcElement = null;
   let stripeClientSecret = null;
   let cardTarget = null; // { ownerType, ownerId, returnView, onDone }
+
+  const PAYPHONE_TEST_TOKEN = 'DKBJTTXDJ4wFZ9U9MRWPGd1kRgKujlNFFdXVj05G_w6ssJujJ5H9IIytJ1b-WJt3rkzLAfLW1zh3Ft2GSZ4vmcm3T6IttuXfTycFtnGkuHFCTSeiaSS7_CUv-Sg99yz_tTrVvnt4oXxiR2YAKuV3139lqmC-vbDFDU_PCXlnZIchmVEs9MtBpZVc62LLUYeXCIieT6pJAvLudrYOY07G7MqgHJkxunb8b_BZPlSke9jknZUq5Cgkx5ipBMmUtPIBZltsWWgrsk-R-9zMMC_WeND7B0YVrhxQ_VEQ4qnsxsqSEjf5TPOyttOgLfwPNvFZaSty5A';
+
+  function startPayphoneTest() {
+    const clientTransactionId = 'test-' + Date.now();
+    document.getElementById('btn-start-payphone-test').hidden = true;
+    new PPaymentButtonBox({
+      token: PAYPHONE_TEST_TOKEN,
+      clientTransactionId,
+      amount: 100,
+      amountWithoutTax: 100,
+      currency: 'USD',
+      reference: 'Prueba de integración Cajita de Pagos',
+      lang: 'es',
+      defaultMethod: 'card',
+    }).render('pp-button');
+  }
+
+  async function handlePayphoneReturn(id, clientTransactionId) {
+    switchView('payphone-result');
+    const statusEl = document.getElementById('payphone-result-status');
+    const detailEl = document.getElementById('payphone-result-detail');
+
+    try {
+      const result = await callFunction('payphone-confirm-test', { id, clientTxId: clientTransactionId });
+      if (result.transactionStatus === 'Approved') {
+        statusEl.textContent = '✅ Pago aprobado';
+        statusEl.className = 'text-lg font-bold font-display text-accent';
+        detailEl.textContent = `Monto: $${(Number(result.amount) / 100).toFixed(2)} · Autorización: ${result.authorizationCode} · Tarjeta: ${result.cardBrand || ''} •••• ${result.lastDigits || ''}`;
+      } else {
+        statusEl.textContent = '❌ Pago no aprobado';
+        statusEl.className = 'text-lg font-bold font-display text-danger';
+        detailEl.textContent = result.message || result.transactionStatus || 'La transacción fue cancelada.';
+      }
+    } catch (err) {
+      statusEl.textContent = '⚠️ No se pudo confirmar';
+      statusEl.className = 'text-lg font-bold font-display text-danger';
+      detailEl.textContent = err.message || 'Error al confirmar con PayPhone.';
+    }
+
+    const cleanUrl = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+
+  async function loadPayphoneTestLog() {
+    const el = document.getElementById('owner-payphone-log');
+    if (!el) return;
+    const { data } = await supabaseClient.rpc('admin_list_payphone_test_transactions');
+    el.innerHTML = '';
+    (data || []).forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'row-item flex justify-between items-center text-left';
+      const ok = t.transaction_status === 'Approved';
+      row.innerHTML = `<p class="text-[11px] ${ok ? 'text-accent' : 'text-danger'} font-bold">${ok ? 'Aprobado' : (t.transaction_status || 'Cancelado')}</p>
+        <p class="text-[11px] text-muted">$${Number(t.amount || 0).toFixed(2)} · ${new Date(t.created_at).toLocaleString('es-EC')}</p>`;
+      el.appendChild(row);
+    });
+  }
 
   function switchView(name) {
     document.querySelectorAll('#app > div[id^="view-"]').forEach(el => el.hidden = true);
@@ -1399,6 +1479,9 @@
     switchOwnerTab('restaurantes');
     loadOwnerDashboard();
     loadAdminCardList();
+    loadPayphoneTestLog();
+    document.getElementById('btn-start-payphone-test').hidden = false;
+    document.getElementById('pp-button').innerHTML = '';
   }
 
   function logoutOwner() {
@@ -1692,6 +1775,15 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
+
+  (function checkPayphoneReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    const clientTransactionId = params.get('clientTransactionId');
+    if (id && clientTransactionId) {
+      handlePayphoneReturn(id, clientTransactionId);
+    }
+  })();
 </script>
 </body>
 </html>
