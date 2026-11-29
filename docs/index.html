@@ -119,9 +119,45 @@
         </div>
         <button onclick="handleLogin()" id="btn-login" class="btn btn-primary w-full">Ingresar</button>
         <p id="login-error" hidden class="text-xs font-semibold text-center text-danger"></p>
-        <div class="pt-2 text-center">
+        <div class="pt-2 text-center space-y-2">
+          <button onclick="startForgotPassword()" class="btn-ghost text-xs block w-full">¿Olvidaste tu contraseña?</button>
           <button onclick="switchView('auth')" class="btn-ghost text-xs">← Volver</button>
         </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA: OLVIDÉ MI CONTRASEÑA -->
+    <div id="view-forgot-password" class="space-y-6" hidden>
+      <div class="text-center space-y-1">
+        <h1 class="text-xl font-extrabold font-display">Recuperar contraseña</h1>
+        <p id="forgot-password-subtitle" class="text-sm text-muted">Escribe el correo de tu cuenta y te mandamos un código</p>
+      </div>
+
+      <div id="forgot-step-email" class="space-y-4">
+        <div class="space-y-1.5">
+          <label class="field-label" for="input-forgot-email">Correo de tu cuenta</label>
+          <input type="email" id="input-forgot-email" placeholder="tunombre@gmail.com" class="field">
+        </div>
+        <button onclick="requestPasswordResetCode()" id="btn-forgot-send" class="btn btn-primary w-full">Enviar código</button>
+        <p id="forgot-email-error" hidden class="text-xs font-semibold text-center text-danger"></p>
+      </div>
+
+      <div id="forgot-step-code" hidden class="space-y-4">
+        <div class="space-y-1.5">
+          <label class="field-label" for="input-forgot-code">Código de 6 dígitos</label>
+          <input type="text" id="input-forgot-code" placeholder="123456" maxlength="6" class="field text-lg tabular">
+        </div>
+        <div class="space-y-1.5">
+          <label class="field-label" for="input-forgot-new-password">Nueva contraseña</label>
+          <input type="password" id="input-forgot-new-password" placeholder="Mínimo 6 caracteres" class="field">
+        </div>
+        <button onclick="confirmPasswordReset()" id="btn-forgot-confirm" class="btn btn-primary w-full">Cambiar contraseña</button>
+        <p id="forgot-code-error" hidden class="text-xs font-semibold text-center text-danger"></p>
+        <p id="forgot-success" hidden class="text-xs font-semibold text-center text-accent"></p>
+      </div>
+
+      <div class="pt-2 text-center">
+        <button onclick="switchView('login')" class="btn-ghost text-xs">← Volver a ingresar</button>
       </div>
     </div>
 
@@ -519,6 +555,7 @@
   let ownerTransactions = [];
   let currentDetailRestaurantId = null;
   let pendingLogin = null;
+  let forgotPasswordEmail = null;
 
   const stripe = Stripe('pk_test_51UGWUqHhaSvrqB6VyRzSx0oAn9qJ0enxITjdRbqLXgYcA1exkVkoU1DQs2aRQGdjPLry3iV8mN1Wh0MF7MWwmnz300BiqxYmOO');
   let stripeElements = null;
@@ -594,6 +631,91 @@
     } finally {
       btn.disabled = false;
       btn.textContent = 'Ingresar';
+    }
+  }
+
+  function startForgotPassword() {
+    document.getElementById('input-forgot-email').value = '';
+    document.getElementById('input-forgot-code').value = '';
+    document.getElementById('input-forgot-new-password').value = '';
+    document.getElementById('forgot-email-error').hidden = true;
+    document.getElementById('forgot-code-error').hidden = true;
+    document.getElementById('forgot-success').hidden = true;
+    document.getElementById('forgot-step-email').hidden = false;
+    document.getElementById('forgot-step-code').hidden = true;
+    document.getElementById('forgot-password-subtitle').textContent = 'Escribe el correo de tu cuenta y te mandamos un código';
+    switchView('forgot-password');
+  }
+
+  async function requestPasswordResetCode() {
+    const email = document.getElementById('input-forgot-email').value.trim();
+    const errorEl = document.getElementById('forgot-email-error');
+    errorEl.hidden = true;
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+      errorEl.textContent = 'Ingresa un correo de Gmail válido.';
+      errorEl.hidden = false;
+      return;
+    }
+
+    const btn = document.getElementById('btn-forgot-send');
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+
+    try {
+      await callFunction('request-password-reset', { email });
+      forgotPasswordEmail = email;
+      document.getElementById('forgot-password-subtitle').textContent = 'Si ese correo tiene una cuenta, te llegó un código de 6 dígitos. Revisa tu bandeja (y spam).';
+      document.getElementById('forgot-step-email').hidden = true;
+      document.getElementById('forgot-step-code').hidden = false;
+    } catch (err) {
+      errorEl.textContent = err.message || 'No se pudo enviar el código. Intenta de nuevo.';
+      errorEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar código';
+    }
+  }
+
+  async function confirmPasswordReset() {
+    const code = document.getElementById('input-forgot-code').value.trim();
+    const newPassword = document.getElementById('input-forgot-new-password').value;
+    const errorEl = document.getElementById('forgot-code-error');
+    errorEl.hidden = true;
+
+    if (!/^\d{6}$/.test(code)) {
+      errorEl.textContent = 'Ingresa el código de 6 dígitos que te llegó por correo.';
+      errorEl.hidden = false;
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      errorEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+      errorEl.hidden = false;
+      return;
+    }
+
+    const btn = document.getElementById('btn-forgot-confirm');
+    btn.disabled = true;
+    btn.textContent = 'Cambiando…';
+
+    try {
+      const { error } = await supabaseClient.rpc('reset_client_password', {
+        p_email: forgotPasswordEmail,
+        p_code: code,
+        p_new_password: newPassword,
+      });
+      if (error) throw error;
+      document.getElementById('forgot-success').hidden = false;
+      document.getElementById('forgot-success').textContent = 'Contraseña actualizada. Ya puedes ingresar con tu nueva contraseña.';
+      document.getElementById('input-forgot-code').value = '';
+      document.getElementById('input-forgot-new-password').value = '';
+      setTimeout(() => switchView('login'), 1800);
+    } catch (err) {
+      errorEl.textContent = err.message || 'Código inválido o expirado.';
+      errorEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Cambiar contraseña';
     }
   }
 
